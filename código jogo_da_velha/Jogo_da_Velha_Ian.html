@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jogo da Velha | UNIFOR</title>
+<style>
+  :root{
+    --azul-unifor:#003366;
+    --azul-destaque:#0056b3;
+    --laranja:#d97706;
+    --fundo:#f4f6f9;
+    --branco:#ffffff;
+    --cinza-linha:#d8dfe6;
+    --sombra: 0 10px 30px rgba(0,51,102,0.12);
+  }
+
+  *{box-sizing:border-box;}
+
+  body{
+    margin:0;
+    min-height:100vh;
+    background:
+      radial-gradient(circle at 15% 10%, rgba(0,86,179,0.10), transparent 40%),
+      radial-gradient(circle at 85% 90%, rgba(217,119,6,0.08), transparent 40%),
+      var(--fundo);
+    font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+    color:var(--azul-unifor);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+  }
+
+  .app{
+    width:100%;
+    max-width:480px;
+  }
+
+  header{
+    text-align:center;
+    margin-bottom:18px;
+  }
+
+  .subtitulo{
+    font-size:12px;
+    letter-spacing:3px;
+    font-weight:700;
+    color:var(--azul-destaque);
+    text-transform:uppercase;
+  }
+
+  h1{
+    font-size:30px;
+    letter-spacing:1px;
+    margin:4px 0 0 0;
+    color:var(--azul-unifor);
+    text-transform:uppercase;
+    font-weight:800;
+  }
+
+  .card{
+    background:var(--branco);
+    border-radius:18px;
+    box-shadow:var(--sombra);
+    padding:20px;
+  }
+
+  .controles{
+    display:flex;
+    gap:10px;
+    margin-bottom:16px;
+    flex-wrap:wrap;
+  }
+
+  .controles label{
+    flex:1;
+    min-width:140px;
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+    font-size:11px;
+    font-weight:700;
+    color:var(--azul-destaque);
+    text-transform:uppercase;
+    letter-spacing:0.5px;
+  }
+
+  select{
+    padding:9px 10px;
+    border-radius:8px;
+    border:1.5px solid var(--cinza-linha);
+    background:var(--fundo);
+    color:var(--azul-unifor);
+    font-size:14px;
+    font-weight:600;
+    cursor:pointer;
+  }
+  select:focus-visible, button:focus-visible, .celula:focus-visible{
+    outline:3px solid var(--laranja);
+    outline-offset:2px;
+  }
+
+  .placar{
+    display:grid;
+    grid-template-columns:1fr auto 1fr;
+    align-items:center;
+    background:var(--fundo);
+    border-radius:12px;
+    padding:14px 10px;
+    margin-bottom:14px;
+  }
+
+  .jogador{
+    text-align:center;
+  }
+
+  .jogador .rotulo{
+    font-size:11px;
+    font-weight:700;
+    letter-spacing:1px;
+    text-transform:uppercase;
+  }
+  .jogador.x .rotulo{color:var(--azul-destaque);}
+  .jogador.o .rotulo{color:var(--laranja);}
+
+  .jogador .valor{
+    font-size:32px;
+    font-weight:800;
+    line-height:1.1;
+  }
+  .jogador.x .valor{color:var(--azul-unifor);}
+  .jogador.o .valor{color:var(--laranja);}
+
+  .rodada-info{
+    text-align:center;
+    font-size:11px;
+    color:#6b7a8d;
+    font-weight:700;
+    text-transform:uppercase;
+  }
+  .rodada-info .rodada-valor{
+    display:block;
+    font-size:16px;
+    color:var(--azul-unifor);
+    margin-top:2px;
+  }
+
+  .status{
+    text-align:center;
+    font-size:15px;
+    font-weight:700;
+    color:var(--azul-unifor);
+    min-height:20px;
+    margin-bottom:14px;
+    transition:color .2s ease;
+  }
+  .status.empate{color:#8a6d00;}
+  .status.vitoria{color:var(--laranja);}
+
+  .tabuleiro-wrap{
+    position:relative;
+    width:100%;
+    aspect-ratio:1/1;
+    margin-bottom:18px;
+  }
+
+  .tabuleiro{
+    position:relative;
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    grid-template-rows:repeat(3,1fr);
+    gap:8px;
+    width:100%;
+    height:100%;
+  }
+
+  .celula{
+    background:var(--fundo);
+    border:none;
+    border-radius:12px;
+    font-size:clamp(32px,10vw,52px);
+    font-weight:800;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    cursor:pointer;
+    color:var(--azul-unifor);
+    transition:transform .12s ease, background .15s ease;
+    user-select:none;
+  }
+  .celula:hover:not(:disabled){
+    background:#e7edf5;
+    transform:translateY(-2px);
+  }
+  .celula:disabled{
+    cursor:default;
+  }
+  .celula.x{color:var(--azul-destaque);}
+  .celula.o{color:var(--laranja);}
+  .celula.pop{
+    animation:pop .2s ease;
+  }
+  @keyframes pop{
+    0%{transform:scale(0.6);}
+    100%{transform:scale(1);}
+  }
+
+  .linha-vitoria{
+    position:absolute;
+    height:6px;
+    border-radius:4px;
+    background:var(--laranja);
+    top:50%;
+    left:50%;
+    width:0;
+    opacity:0;
+    transform-origin:center;
+    transform:translate(-50%,-50%) rotate(0deg);
+    box-shadow:0 0 12px rgba(217,119,6,0.6);
+    transition:width .25s ease, opacity .2s ease;
+    pointer-events:none;
+  }
+  .linha-vitoria.ativa{
+    opacity:1;
+  }
+
+  .btn-reiniciar{
+    width:100%;
+    padding:13px;
+    border:none;
+    border-radius:10px;
+    background:var(--azul-unifor);
+    color:var(--branco);
+    font-size:14px;
+    font-weight:800;
+    letter-spacing:1px;
+    text-transform:uppercase;
+    cursor:pointer;
+    transition:background .15s ease, transform .1s ease;
+  }
+  .btn-reiniciar:hover{
+    background:var(--azul-destaque);
+  }
+  .btn-reiniciar:active{
+    transform:scale(0.98);
+  }
+
+  canvas#confete{
+    position:fixed;
+    top:0;left:0;
+    width:100%;
+    height:100%;
+    pointer-events:none;
+    z-index:999;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .celula.pop{animation:none;}
+    .btn-reiniciar, .celula{transition:none;}
+  }
+</style>
+</head>
+<body>
+
+<canvas id="confete"></canvas>
+
+<div class="app">
+  <header>
+    <div class="subtitulo">Universidade de Fortaleza</div>
+    <h1>Jogo da Velha</h1>
+  </header>
+
+  <div class="card">
+    <div class="controles">
+      <label for="modoSelect">Modo de Jogo
+        <select id="modoSelect">
+          <option value="pvp" selected>2 Jogadores (PVP)</option>
+          <option value="cpu">Contra o Computador</option>
+        </select>
+      </label>
+      <label for="formatoSelect">Formato da Partida
+        <select id="formatoSelect">
+          <option value="single" selected>Partida Única</option>
+          <option value="bo3">Melhor de 3 (MD3)</option>
+        </select>
+      </label>
+      <label for="dificuldadeSelect" id="dificuldadeLabel" style="display:none;">Dificuldade
+        <select id="dificuldadeSelect">
+          <option value="facil">Fácil</option>
+          <option value="medio" selected>Médio</option>
+          <option value="dificil">Difícil</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="placar">
+      <div class="jogador x">
+        <div class="rotulo">Jogador X</div>
+        <div class="valor" id="placarX">0</div>
+      </div>
+      <div class="rodada-info">
+        Rodada
+        <span class="rodada-valor" id="rodadaValor">1/1</span>
+      </div>
+      <div class="jogador o">
+        <div class="rotulo" id="rotuloO">Jogador O</div>
+        <div class="valor" id="placarO">0</div>
+      </div>
+    </div>
+
+    <div class="status" id="status">Vez do Jogador X</div>
+
+    <div class="tabuleiro-wrap">
+      <div class="tabuleiro" id="tabuleiro">
+        <button class="celula" data-idx="0" aria-label="Célula 1"></button>
+        <button class="celula" data-idx="1" aria-label="Célula 2"></button>
+        <button class="celula" data-idx="2" aria-label="Célula 3"></button>
+        <button class="celula" data-idx="3" aria-label="Célula 4"></button>
+        <button class="celula" data-idx="4" aria-label="Célula 5"></button>
+        <button class="celula" data-idx="5" aria-label="Célula 6"></button>
+        <button class="celula" data-idx="6" aria-label="Célula 7"></button>
+        <button class="celula" data-idx="7" aria-label="Célula 8"></button>
+        <button class="celula" data-idx="8" aria-label="Célula 9"></button>
+      </div>
+      <div class="linha-vitoria" id="linhaVitoria"></div>
+    </div>
+
+    <button class="btn-reiniciar" id="btnReiniciar">Reiniciar Jogo</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- Estado (Dicionário de Dados, seção 18) ----------
+  let options = Array(9).fill('');
+  let currentPlayer = 'X';
+  let running = true;
+  let winsX = 0;
+  let winsO = 0;
+  let currentRound = 1;
+  let modeSelect = 'pvp';
+  let formatSelect = 'single';
+  let difficultySelect = 'medio';
+
+  const winPatterns = [
+    [0,1,2],[3,4,5],[6,7,8],
+    [0,3,6],[1,4,7],[2,5,8],
+    [0,4,8],[2,4,6]
+  ];
+
+  // ---------- Elementos ----------
+  const $tabuleiro = document.getElementById('tabuleiro');
+  const $celulas = Array.from(document.querySelectorAll('.celula'));
+  const $status = document.getElementById('status');
+  const $placarX = document.getElementById('placarX');
+  const $placarO = document.getElementById('placarO');
+  const $rodadaValor = document.getElementById('rodadaValor');
+  const $rotuloO = document.getElementById('rotuloO');
+  const $linhaVitoria = document.getElementById('linhaVitoria');
+  const $modoSelect = document.getElementById('modoSelect');
+  const $formatoSelect = document.getElementById('formatoSelect');
+  const $dificuldadeSelect = document.getElementById('dificuldadeSelect');
+  const $dificuldadeLabel = document.getElementById('dificuldadeLabel');
+  const $btnReiniciar = document.getElementById('btnReiniciar');
+
+  // ---------- Áudio sintetizado (RF-04) ----------
+  let audioCtx = null;
+  function getAudioCtx(){
+    if(!audioCtx){
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+    }
+    if(audioCtx.state === 'suspended'){
+      audioCtx.resume();
+    }
+    return audioCtx;
+  }
+
+  function tocarTom(freq, duracao, tipo, atraso, volume){
+    try{
+      const ctx = getAudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = tipo || 'sine';
+      osc.frequency.value = freq;
+      const inicio = ctx.currentTime + (atraso || 0);
+      gain.gain.setValueAtTime(0.0001, inicio);
+      gain.gain.linearRampToValueAtTime(volume !== undefined ? volume : 0.18, inicio + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, inicio + duracao);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(inicio);
+      osc.stop(inicio + duracao + 0.05);
+    }catch(e){ /* Web Audio indisponível: falha silenciosa */ }
+  }
+
+  function somJogadaX(){ tocarTom(523.25, 0.16, 'triangle'); } // Dó5
+  function somJogadaO(){ tocarTom(392.00, 0.16, 'triangle'); } // Sol4
+
+  function somVitoria(){
+    // acorde ascendente
+    tocarTom(523.25, 0.5, 'sine', 0, 0.16);
+    tocarTom(659.25, 0.5, 'sine', 0.08, 0.16);
+    tocarTom(783.99, 0.6, 'sine', 0.16, 0.18);
+  }
+
+  function somEmpate(){
+    // som descendente
+    tocarTom(392.00, 0.35, 'sawtooth', 0, 0.12);
+    tocarTom(311.13, 0.35, 'sawtooth', 0.12, 0.12);
+    tocarTom(246.94, 0.45, 'sawtooth', 0.24, 0.12);
+  }
+
+  // ---------- Confetes (RF-06) ----------
+  const $canvasConfete = document.getElementById('confete');
+  const ctxConfete = $canvasConfete.getContext('2d');
+  let particulasConfete = [];
+  let animacaoConfeteId = null;
+
+  function redimensionarCanvas(){
+    $canvasConfete.width = window.innerWidth;
+    $canvasConfete.height = window.innerHeight;
+  }
+  window.addEventListener('resize', redimensionarCanvas);
+  redimensionarCanvas();
+
+  const coresConfete = ['#003366', '#0056b3', '#d97706', '#f4a340', '#4d8fd6'];
+
+  function dispararConfetes(){
+    particulasConfete = [];
+    const qtd = 140;
+    for(let i=0;i<qtd;i++){
+      particulasConfete.push({
+        x: Math.random() * $canvasConfete.width,
+        y: -20 - Math.random()*200,
+        w: 6 + Math.random()*6,
+        h: 8 + Math.random()*10,
+        cor: coresConfete[Math.floor(Math.random()*coresConfete.length)],
+        vy: 2 + Math.random()*3,
+        vx: -1.5 + Math.random()*3,
+        rot: Math.random()*360,
+        vrot: -6 + Math.random()*12
+      });
+    }
+    if(animacaoConfeteId) cancelAnimationFrame(animacaoConfeteId);
+    const inicio = performance.now();
+    function passo(agora){
+      ctxConfete.clearRect(0,0,$canvasConfete.width,$canvasConfete.height);
+      let algumaAtiva = false;
+      particulasConfete.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += p.vrot;
+        if(p.y < $canvasConfete.height + 20) algumaAtiva = true;
+        ctxConfete.save();
+        ctxConfete.translate(p.x, p.y);
+        ctxConfete.rotate(p.rot * Math.PI/180);
+        ctxConfete.fillStyle = p.cor;
+        ctxConfete.fillRect(-p.w/2, -p.h/2, p.w, p.h);
+        ctxConfete.restore();
+      });
+      if(algumaAtiva && (agora - inicio) < 3500){
+        animacaoConfeteId = requestAnimationFrame(passo);
+      } else {
+        ctxConfete.clearRect(0,0,$canvasConfete.width,$canvasConfete.height);
+      }
+    }
+    animacaoConfeteId = requestAnimationFrame(passo);
+  }
+
+  // ---------- Renderização auxiliar ----------
+  function atualizarPlacarUI(){
+    $placarX.textContent = winsX;
+    $placarO.textContent = winsO;
+    const total = formatSelect === 'bo3' ? 3 : 1;
+    $rodadaValor.textContent = currentRound + '/' + total;
+    $rotuloO.textContent = modeSelect === 'cpu' ? 'Computador' : 'Jogador O';
+  }
+
+  function atualizarStatus(texto, classe){
+    $status.textContent = texto;
+    $status.className = 'status' + (classe ? ' ' + classe : '');
+  }
+
+  function limparLinhaVitoria(){
+    $linhaVitoria.classList.remove('ativa');
+    $linhaVitoria.style.width = '0';
+  }
+
+  function traçarLinhaVitoria(padrao){
+    // calcula posição central das células vencedoras em relação ao tabuleiro
+    const rectTab = $tabuleiro.getBoundingClientRect();
+    const c1 = $celulas[padrao[0]].getBoundingClientRect();
+    const c2 = $celulas[padrao[2]].getBoundingClientRect();
+
+    const x1 = c1.left + c1.width/2 - rectTab.left;
+    const y1 = c1.top + c1.height/2 - rectTab.top;
+    const x2 = c2.left + c2.width/2 - rectTab.left;
+    const y2 = c2.top + c2.height/2 - rectTab.top;
+
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const distancia = Math.sqrt(dx*dx + dy*dy);
+    const angulo = Math.atan2(dy, dx) * 180 / Math.PI;
+    const cx = (x1 + x2) / 2;
+    const cy = (y1 + y2) / 2;
+
+    $linhaVitoria.style.left = cx + 'px';
+    $linhaVitoria.style.top = cy + 'px';
+    $linhaVitoria.style.transform = 'translate(-50%,-50%) rotate(' + angulo + 'deg)';
+    $linhaVitoria.classList.add('ativa');
+    // força reflow antes de animar a largura
+    requestAnimationFrame(() => {
+      $linhaVitoria.style.width = (distancia + 30) + 'px';
+    });
+  }
+
+  function limparTabuleiroUI(){
+    $celulas.forEach(c => {
+      c.textContent = '';
+      c.classList.remove('x','o','pop');
+      c.disabled = false;
+    });
+    limparLinhaVitoria();
+  }
+
+  // ---------- P2: renderiza tela / vez do jogador ----------
+  function iniciarRodadaUI(){
+    limparTabuleiroUI();
+    atualizarPlacarUI();
+    atualizarStatus('Vez do Jogador ' + currentPlayer);
+    running = true;
+  }
+
+  // ---------- P4.3 / A1 / E1: avaliação do tabuleiro ----------
+  function verificarPadraoVencedor(){
+    for(const padrao of winPatterns){
+      const [a,b,c] = padrao;
+      if(options[a] && options[a] === options[b] && options[a] === options[c]){
+        return padrao;
+      }
+    }
+    return null;
+  }
+
+  function tabuleiroCompleto(){
+    return options.every(v => v !== '');
+  }
+
+  // ---------- P3/P4: jogada ----------
+  function jogar(idx){
+    if(!running) return;
+    if(options[idx] !== '') return;
+
+    // P4.1
+    options[idx] = currentPlayer;
+    const $c = $celulas[idx];
+    $c.textContent = currentPlayer;
+    $c.classList.add(currentPlayer === 'X' ? 'x' : 'o', 'pop');
+    $c.disabled = true;
+
+    // P4.2
+    if(currentPlayer === 'X') somJogadaX(); else somJogadaO();
+
+    // P4.3
+    const padraoVencedor = verificarPadraoVencedor();
+    if(padraoVencedor){
+      tratarVitoria(padraoVencedor);
+      return;
+    }
+    if(tabuleiroCompleto()){
+      tratarEmpate();
+      return;
+    }
+
+    // P5/P6: alterna turno
+    currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+    atualizarStatus('Vez do Jogador ' + currentPlayer);
+
+    // P7 / A2: jogada do computador
+    if(modeSelect === 'cpu' && currentPlayer === 'O' && running){
+      jogadaComputador();
+    }
+  }
+
+  // ---------- A2: jogada do computador ----------
+  // O computador sempre joga como 'O'; o jogador humano é 'X'.
+  const CPU = 'O';
+  const HUMANO = 'X';
+
+  function celulasVazias(tabuleiro){
+    return tabuleiro.map((v,i) => v === '' ? i : null).filter(v => v !== null);
+  }
+
+  // Minimax com poda alfa-beta: retorna o score da posição do ponto de vista do CPU
+  function minimax(tabuleiro, jogadorAtual, profundidade, alfa, beta){
+    const vencedorPadrao = verificarPadraoVencedorEm(tabuleiro);
+    if(vencedorPadrao){
+      const vencedor = tabuleiro[vencedorPadrao[0]];
+      if(vencedor === CPU) return 10 - profundidade;
+      if(vencedor === HUMANO) return profundidade - 10;
+    }
+    if(tabuleiro.every(v => v !== '')) return 0;
+
+    const vazias = celulasVazias(tabuleiro);
+
+    if(jogadorAtual === CPU){
+      let melhor = -Infinity;
+      for(const idx of vazias){
+        tabuleiro[idx] = CPU;
+        const score = minimax(tabuleiro, HUMANO, profundidade + 1, alfa, beta);
+        tabuleiro[idx] = '';
+        melhor = Math.max(melhor, score);
+        alfa = Math.max(alfa, score);
+        if(beta <= alfa) break;
+      }
+      return melhor;
+    } else {
+      let melhor = Infinity;
+      for(const idx of vazias){
+        tabuleiro[idx] = HUMANO;
+        const score = minimax(tabuleiro, CPU, profundidade + 1, alfa, beta);
+        tabuleiro[idx] = '';
+        melhor = Math.min(melhor, score);
+        beta = Math.min(beta, score);
+        if(beta <= alfa) break;
+      }
+      return melhor;
+    }
+  }
+
+  // Versão de verificação de padrão vencedor que aceita um tabuleiro arbitrário (usada pelo minimax)
+  function verificarPadraoVencedorEm(tabuleiro){
+    for(const padrao of winPatterns){
+      const [a,b,c] = padrao;
+      if(tabuleiro[a] && tabuleiro[a] === tabuleiro[b] && tabuleiro[a] === tabuleiro[c]){
+        return padrao;
+      }
+    }
+    return null;
+  }
+
+  // Retorna a melhor jogada possível para o CPU via minimax
+  function melhorJogada(){
+    const copia = options.slice();
+    let melhorScore = -Infinity;
+    let melhorIdx = null;
+    for(const idx of celulasVazias(copia)){
+      copia[idx] = CPU;
+      const score = minimax(copia, HUMANO, 0, -Infinity, Infinity);
+      copia[idx] = '';
+      if(score > melhorScore){
+        melhorScore = score;
+        melhorIdx = idx;
+      }
+    }
+    return melhorIdx;
+  }
+
+  // Retorna uma jogada totalmente aleatória entre as células vazias
+  function jogadaAleatoria(){
+    const vazias = celulasVazias(options);
+    return vazias[Math.floor(Math.random() * vazias.length)];
+  }
+
+  // Escolhe a posição do computador de acordo com a dificuldade selecionada
+  function escolherPosicaoComputador(){
+    if(difficultySelect === 'facil'){
+      // Fácil: sempre aleatório, sem nenhuma estratégia
+      return jogadaAleatoria();
+    }
+    if(difficultySelect === 'medio'){
+      // Médio: 60% joga a melhor jogada (minimax), 40% joga aleatório
+      return Math.random() < 0.6 ? melhorJogada() : jogadaAleatoria();
+    }
+    // Difícil: sempre a melhor jogada possível (minimax) -> imbatível
+    return melhorJogada();
+  }
+
+  function jogadaComputador(){
+    running = false; // A2.2 bloqueia cliques do jogador
+    $celulas.forEach(c => { if(!c.disabled) c.disabled = true; });
+
+    setTimeout(() => {
+      if(tabuleiroCompleto()) return;
+      const posicao = escolherPosicaoComputador(); // A2.4
+      running = true;
+      // reabilita apenas células vazias remanescentes antes da jogada
+      $celulas.forEach((c,i) => { if(options[i] === '') c.disabled = false; });
+      jogar(posicao); // A2.5 -> segue para P4.1
+    }, 400); // A2.3
+  }
+
+  // ---------- A1: fim de rodada por vitória ----------
+  function tratarVitoria(padrao){
+    running = false;
+    $celulas.forEach(c => c.disabled = true);
+
+    traçarLinhaVitoria(padrao); // A1.2
+    dispararConfetes();         // A1.3
+    somVitoria();                // A1.4
+
+    if(currentPlayer === 'X'){ winsX++; } else { winsO++; } // A1.5
+    atualizarPlacarUI();
+
+    const nomeVencedor = currentPlayer === 'X' ? 'Jogador X' : (modeSelect === 'cpu' ? 'Computador' : 'Jogador O');
+    atualizarStatus(nomeVencedor + ' venceu a rodada!', 'vitoria'); // A1.6
+
+    if(formatSelect === 'bo3'){
+      if(winsX >= 2 || winsO >= 2){
+        // A1.7.1
+        const campeao = winsX >= 2 ? 'Jogador X' : (modeSelect === 'cpu' ? 'Computador' : 'Jogador O');
+        atualizarStatus('🏆 ' + campeao + ' é o campeão da partida!', 'vitoria');
+      } else if(currentRound < 3){
+        // A1.7.2
+        setTimeout(() => {
+          currentRound++;
+          currentPlayer = 'X';
+          options = Array(9).fill('');
+          iniciarRodadaUI();
+        }, 2000);
+      }
+    }
+    // A1.8: Partida Única finaliza até reinício manual (nada mais a fazer)
+  }
+
+  // ---------- E1: fim de rodada por empate ----------
+  function tratarEmpate(){
+    running = false;
+    $celulas.forEach(c => c.disabled = true);
+
+    somEmpate(); // E1.2
+    atualizarStatus('Rodada Empatada!', 'empate'); // E1.3
+
+    if(formatSelect === 'bo3' && currentRound < 3){
+      // E1.4: reinicia a rodada sem incrementar o número
+      setTimeout(() => {
+        currentPlayer = 'X';
+        options = Array(9).fill('');
+        iniciarRodadaUI();
+      }, 2000);
+    }
+  }
+
+  // ---------- A3: reinício da partida / alteração de parâmetros ----------
+  function atualizarVisibilidadeDificuldade(){
+    $dificuldadeLabel.style.display = modeSelect === 'cpu' ? 'flex' : 'none';
+  }
+
+  function reiniciarPartida(){
+    winsX = 0;
+    winsO = 0;
+    currentRound = 1;
+    currentPlayer = 'X';
+    options = Array(9).fill('');
+    modeSelect = $modoSelect.value;
+    formatSelect = $formatoSelect.value;
+    difficultySelect = $dificuldadeSelect.value;
+    atualizarVisibilidadeDificuldade();
+    limparLinhaVitoria();
+    if(animacaoConfeteId){ cancelAnimationFrame(animacaoConfeteId); ctxConfete.clearRect(0,0,$canvasConfete.width,$canvasConfete.height); }
+    iniciarRodadaUI();
+  }
+
+  // ---------- Eventos ----------
+  $celulas.forEach($c => {
+    $c.addEventListener('click', () => {
+      const idx = parseInt($c.dataset.idx, 10);
+      jogar(idx);
+    });
+  });
+
+  $btnReiniciar.addEventListener('click', reiniciarPartida);
+  $modoSelect.addEventListener('change', reiniciarPartida);
+  $formatoSelect.addEventListener('change', reiniciarPartida);
+  $dificuldadeSelect.addEventListener('change', reiniciarPartida);
+
+  // ---------- Inicialização (P1/P2) ----------
+  modeSelect = $modoSelect.value;
+  formatSelect = $formatoSelect.value;
+  difficultySelect = $dificuldadeSelect.value;
+  atualizarVisibilidadeDificuldade();
+  iniciarRodadaUI();
+
+})();
+</script>
+
+</body>
+</html>
